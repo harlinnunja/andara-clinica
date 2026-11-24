@@ -1,0 +1,25 @@
+[build]
+  command = "npm run build"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/admin-users"
+  to = "/.netlify/functions/admin-users"
+  status = 200
+
+[[redirects]]
+  from = "/crm.html"
+  to = "/crm.html"
+  status = 200
+  force = true
+  conditions = {Role = ["admin", "veterinario", "recepcion"]}
+
+[[redirects]]
+  from = "/crm.html"
+  to = "/acceso.html"
+  status = 302
+  force = true
