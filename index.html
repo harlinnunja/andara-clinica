@@ -8,7 +8,32 @@
 @media(max-width:980px){.header-inner{gap:12px}.brand{width:125px}.nav{gap:12px}.nav a{font-size:11px}.cta{padding:10px 12px;font-size:11px}.hero-grid{gap:25px}.values-grid{grid-template-columns:repeat(3,1fr);row-gap:14px}.value:nth-child(3){border-right:0}.value:nth-child(4){border-right:1px solid var(--line)}.service-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.site-header{height:74px}.header-inner{width:calc(100% - 24px);justify-content:space-between}.brand{width:112px;height:68px}.menu-toggle{display:block;margin-left:auto}.nav{display:none;position:absolute;top:73px;left:0;right:0;padding:13px 20px 18px;background:#F6F2EC;box-shadow:0 12px 22px #0D1B2A15;align-items:stretch;flex-direction:column;gap:0}.nav.open{display:flex}.nav a{padding:9px 4px;font-size:14px}.header-inner>.cta{font-size:10px;padding:10px 12px}.hero{padding:40px 0 48px}.hero-grid{grid-template-columns:1fr}.hero-copy{text-align:center}.hero p{margin-inline:auto}.hero-buttons{justify-content:center}.pet-illustration{min-height:230px;max-width:510px;margin:auto;width:100%}.pet-illustration img{height:220px}.section{padding:53px 0}.about-grid{grid-template-columns:1fr}.values{padding:22px 10px}.values h3{font-size:20px}.values-grid{grid-template-columns:repeat(2,1fr)}.value{padding:8px 10px}.value:nth-child(2n){border-right:0}.value:nth-child(3){border-right:1px solid var(--line)}.value:last-child{border:0}.service-grid{grid-template-columns:repeat(2,1fr)}.specialty-grid{grid-template-columns:repeat(2,1fr)}.shop-groups{grid-template-columns:1fr}.contact-grid{grid-template-columns:1fr}.map-wrap{min-height:320px}}
 @media(max-width:420px){.wrap{width:calc(100% - 28px)}.brand{width:92px}.header-inner>.cta{font-size:9px;padding:9px}.hero h1{font-size:37px}.values-grid{grid-template-columns:1fr 1fr}.service-grid{grid-template-columns:1fr 1fr}.shop-items{grid-template-columns:repeat(2,1fr)}.specialty-grid{grid-template-columns:1fr}}
-.appointment-modal{width: min(88vw,1040px);height: min(90vh,900px);max-width:none;max-height:none;padding:0;border:0;border-radius:18px;overflow:hidden;background:#F6F2EC;box-shadow:0 24px 90px #0D1B2A55}.appointment-modal::backdrop{background:#0D1B2A9c;backdrop-filter:blur(5px)}.appointment-modal-head{height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#0D1B2A;color:white;font-size:12px;letter-spacing:.06em}.appointment-modal-head button{width:31px;height:31px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:21px;line-height:1}.appointment-modal iframe{display:block;width:100%;height:calc(100% - 50px);border:0;background:#F6F2EC}@media(max-width:760px){.appointment-modal{width:calc(100vw - 12px);height:94vh;border-radius:14px}.appointment-modal-head{height:46px}.appointment-modal iframe{height:calc(100% - 46px)}}</style>
+.appointment-modal{width: min(88vw,1040px);height: min(90vh,900px);max-width:none;max-height:none;padding:0;border:0;border-radius:18px;overflow:hidden;background:#F6F2EC;box-shadow:0 24px 90px #0D1B2A55}.appointment-modal::backdrop{background:#0D1B2A9c;backdrop-filter:blur(5px)}.appointment-modal-head{height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#0D1B2A;color:white;font-size:12px;letter-spacing:.06em}.appointment-modal-head button{width:31px;height:31px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:21px;line-height:1}.appointment-modal iframe{display:block;width:100%;height:calc(100% - 50px);border:0;background:#F6F2EC}@media(max-width:760px){.appointment-modal{width:calc(100vw - 12px);height:94vh;border-radius:14px}.appointment-modal-head{height:46px}.appointment-modal iframe{height:calc(100% - 46px)}}
+
+/* Paso 3 · Preferencias ANDARA */
+#valueChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+#valueChoices .choice{min-height:54px;align-items:center;padding:12px 13px;border-color:#CBB79A;border-radius:12px;color:#0D1B2A;font-size:12px;line-height:1.45;transition:background .18s,border-color .18s,opacity .18s}
+#valueChoices .choice:has(input:checked){background:#F6F2EC;border-color:#0D1B2A;box-shadow:inset 0 0 0 1px #0D1B2A}
+#valueChoices .choice input{width:17px;height:17px;accent-color:#0D1B2A}
+#valueChoices .choice.disabled{opacity:.42;cursor:not-allowed}
+.preference-hint{margin:0;color:#0D1B2A;font-size:11px;font-weight:700}
+.preference-hint.is-complete{display:none}
+.preference-rating{padding-top:2px}
+.rating-selector{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:7px}
+.rating-option{min-width:46px;min-height:44px;padding:7px 11px;border:1px solid #CBB79A;border-radius:10px;background:#fff;color:#CBB79A;font-size:19px;font-weight:800;line-height:1;touch-action:manipulation}
+.rating-option:first-child{font-size:14px;color:#0D1B2A}
+.rating-option.is-selected{background:#0D1B2A;border-color:#0D1B2A;color:#CBB79A}
+.rating-option:focus-visible{outline:3px solid #CBB79A;outline-offset:2px}
+.rating-caption{margin:0;color:#0D1B2A;font-size:11px;font-weight:700}
+.reg-next:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){
+  #valueChoices{grid-template-columns:1fr}
+  #valueChoices .choice{min-height:48px;font-size:12px}
+  .rating-selector{gap:7px}
+  .rating-option{min-width:48px;min-height:48px}
+}
+
+</style>
 <style>
 .registration-modal{width:min(90vw,1160px);max-width:none;height:min(88vh,940px);max-height:92vh;margin:auto;padding:0;border:0;border-radius:22px;background:#F6F2EC;color:var(--ink);box-shadow:0 28px 100px #0D1B2A40;overflow:hidden;flex-direction:column}
 .registration-modal[open]{display:flex}
@@ -167,7 +192,22 @@ body{background:#F6F2EC;color:#0D1B2A}.site-header{background:#FFFFFFF2;border-b
 <section class="reg-step" data-reg-step="2" hidden><h3>Queremos conocerte mejor</h3><p class="reg-step-intro">Tus preferencias y autorizaciones son voluntarias; podrás modificarlas desde la clínica.</p><div class="reg-field"><span class="reg-group-title">¿Qué medios de pago utilizas habitualmente?</span><div class="choice-grid" style="margin-top:8px"><label class="choice"><input type="checkbox" name="paymentMethods" value="Yape">Yape</label><label class="choice"><input type="checkbox" name="paymentMethods" value="Plin">Plin</label><label class="choice"><input type="checkbox" name="paymentMethods" value="Efectivo">Efectivo</label><label class="choice"><input type="checkbox" name="paymentMethods" value="Tarjeta de débito">Tarjeta de débito</label><label class="choice"><input type="checkbox" name="paymentMethods" value="Tarjeta de crédito">Tarjeta de crédito</label><label class="choice"><input type="checkbox" name="paymentMethods" value="Transferencia bancaria">Transferencia bancaria</label></div></div>
 <div class="reg-field" style="margin-top:17px"><span class="reg-group-title">¿Por qué medios prefieres recibir información de ANDARA? (máximo 2)</span><div class="choice-grid" id="communicationChoices" style="margin-top:8px"><label class="choice"><input type="checkbox" name="communication" value="WhatsApp">WhatsApp</label><label class="choice"><input type="checkbox" name="communication" value="Correo electrónico">Correo electrónico</label><label class="choice"><input type="checkbox" name="communication" value="Llamadas telefónicas">Llamadas telefónicas</label></div></div>
 <div class="reg-field" style="margin-top:17px"><span class="reg-group-title">Autorizaciones (opcionales)</span><div class="choice-grid" style="margin-top:8px"><label class="choice"><input type="checkbox" name="consentReminders">Deseo recibir recordatorios de vacunas, controles y consultas pendientes.</label><label class="choice"><input type="checkbox" name="consentPromos">Deseo recibir promociones y descuentos personalizados.</label><label class="choice"><input type="checkbox" name="consentNews">Deseo recibir novedades y campañas de ANDARA.</label></div></div>
-<div class="reg-field" style="margin-top:17px"><span class="reg-group-title">¿Qué valoras más en una clínica veterinaria?</span><p class="choice-limit" id="valueCounter">Has seleccionado 0 de 3</p><div class="choice-grid three" id="valueChoices"></div></div><p class="step-error" id="regError2" role="alert"></p></section>
+<div class="reg-field" style="margin-top:17px">
+  <span class="reg-group-title" id="valueQuestion">¿Qué aspectos consideras más importantes al elegir una clínica veterinaria?</span>
+  <p class="choice-limit" id="valueCounter" aria-live="polite">Has seleccionado 0 de 3</p>
+  <div class="choice-grid" id="valueChoices" aria-labelledby="valueQuestion"></div>
+  <p class="preference-hint" id="valueHint">Selecciona exactamente 3 aspectos para continuar</p>
+</div>
+<div class="reg-field preference-rating" style="margin-top:19px">
+  <span class="reg-group-title" id="importanceQuestion">¿Cómo valoras la importancia de estos aspectos en una clínica como ANDARA?</span>
+  <div class="rating-selector" id="importanceRating" role="group" aria-labelledby="importanceQuestion">
+    <button type="button" class="rating-option is-selected" data-rating="0" aria-pressed="true" aria-label="0 estrellas">0</button>
+    <button type="button" class="rating-option" data-rating="1" aria-pressed="false" aria-label="1 estrella">★</button>
+    <button type="button" class="rating-option" data-rating="2" aria-pressed="false" aria-label="2 estrellas">★★</button>
+    <button type="button" class="rating-option" data-rating="3" aria-pressed="false" aria-label="3 estrellas">★★★</button>
+  </div>
+  <p class="rating-caption" id="ratingCaption" aria-live="polite">0 de 3 estrellas</p>
+</div><p class="step-error" id="regError2" role="alert"></p></section>
 
 <section class="reg-step" data-reg-step="3" hidden><h3>Confirma tu registro</h3><p class="reg-step-intro">Revisa la información antes de crear tu cuenta. Puedes volver y editar cualquier sección.</p><div id="registrationSummary" class="summary-grid"></div><label class="privacy-accept"><input type="checkbox" id="privacyAccepted" required><span>Acepto el uso de mis datos para administrar mi registro y la atención de mis mascotas. Las autorizaciones de comunicación son independientes y voluntarias.</span></label><details class="privacy-policy"><summary>Leer política de privacidad</summary><p>Los datos del registro se guardan en Supabase para que el personal de ANDARA gestione tu ficha. Las autorizaciones comerciales son voluntarias; tu contrasena se administra con Supabase Auth.</p></details><p class="step-error" id="regError3" role="alert"></p></section>
 </div><div class="reg-footer"><span class="reg-help">Tus datos solo se usarán para tu registro y atención.</span><div class="right"><button class="reg-back" type="button" data-reg-prev hidden>Anterior</button><button class="reg-next" type="button" data-reg-next>Continuar</button><button class="reg-submit" type="submit" id="createAccount" hidden>CREAR MI CUENTA</button></div></div></form></dialog>

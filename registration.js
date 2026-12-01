@@ -1,13 +1,13 @@
 (() => {
   const specialties = ['Cardiología veterinaria', 'Dermatología veterinaria', 'Oftalmología veterinaria', 'Traumatología veterinaria', 'Neurología veterinaria', 'Medicina interna'];
   const values = [
-    'Profesionales veterinarios capacitados y confiables', 'Trato amable hacia mi mascota',
-    'Calidad de los servicios médicos', 'Precios accesibles', 'Instalaciones limpias y modernas',
-    'Atención rápida y puntual', 'Disponibilidad para emergencias', 'Variedad de especialidades',
-    'Cercanía a mi domicilio', 'Seguimiento y recordatorios después de la consulta',
-    'Facilidad para agendar citas', 'Variedad de productos y medicamentos'
-  ];
-  const breeds = {
+    'Calidad y profesionalismo médico.',
+    'Amor y buen trato hacia las mascotas.',
+    'Precios accesibles y transparentes.',
+    'Rapidez y disponibilidad de atención.',
+    'Variedad de servicios y especialidades.',
+    'Seguimiento y atención personalizada.'
+  ];  const breeds = {
     Perro: ['Mestizo / sin raza definida', 'Labrador retriever', 'Golden retriever', 'Pastor alemán', 'Bulldog francés', 'Bulldog inglés', 'Poodle', 'Shih tzu', 'Beagle', 'Yorkshire terrier', 'Schnauzer', 'Chihuahua', 'Cocker spaniel', 'Pomerania', 'Husky siberiano', 'Boxer', 'Dachshund', 'Rottweiler', 'Otra raza'],
     Gato: ['Doméstico de pelo corto', 'Doméstico de pelo largo', 'Sin raza definida', 'Persa', 'Siamés', 'Maine coon', 'Bengalí', 'Ragdoll', 'British shorthair', 'Angora', 'Esfinge', 'Otra raza o variedad'],
     Ave: ['Ninfa', 'Periquito', 'Canario', 'Agapornis', 'Loro', 'Cacatúa', 'Otra ave'],
@@ -22,6 +22,8 @@
   const toast = $('#toast');
   let currentStep = 0;
   let petSequence = 0;
+  let importanceRating = 0;
+  const continueButton = $('[data-reg-next]');
 
   function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -43,14 +45,45 @@
     $('[data-reg-next]').hidden = index === 3;
     $('#createAccount').hidden = index !== 3;
     $('.reg-content').scrollTop = 0;
+    if (index === 2) updatePreferenceState();
     if (index === 3) renderSummary();
   }
+  function renderPreferenceOptions() {
+    const host = $('#valueChoices');
+    host.innerHTML = values.map((value, index) =>
+      `<label class="choice"><input type="checkbox" name="topValues" value="${escapeHTML(value)}"><span>${escapeHTML(value)}</span></label>`
+    ).join('');
+    updatePreferenceState();
+    updateRatingState();
+  }
+  function updatePreferenceState() {
+    const boxes = $$('input[name="topValues"]');
+    const checkedCount = boxes.filter(box => box.checked).length;
+    boxes.forEach(box => {
+      box.disabled = checkedCount >= 3 && !box.checked;
+      box.closest('.choice').classList.toggle('disabled', box.disabled);
+    });
+    $('#valueCounter').textContent = `Has seleccionado ${checkedCount} de 3`;
+    $('#valueHint').classList.toggle('is-complete', checkedCount === 3);
+    continueButton.disabled = checkedCount !== 3;
+    if (checkedCount === 3) $('#regError2').textContent = '';
+  }
+  function updateRatingState() {
+    $$('.rating-option').forEach(button => {
+      const selected = Number(button.dataset.rating) === importanceRating;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    $('#ratingCaption').textContent = `${importanceRating} de 3 ${importanceRating === 1 ? 'estrella' : 'estrellas'}`;
+  }
+
   function freshForm() {
     form.reset();
     $('#petCards').replaceChildren();
     petSequence = 0;
-    $('#valueCounter').textContent = 'Has seleccionado 0 de 3';
-    $$('input[name="communication"],input[name="topValues"]').forEach(input => {
+    importanceRating = 0;
+    renderPreferenceOptions();
+    $$('input[name="communication"]').forEach(input => {
       input.disabled = false;
       input.closest('.choice').classList.remove('disabled');
     });
@@ -73,7 +106,7 @@
   $('[data-reg-next]').addEventListener('click', () => {
     if (!validateStep(currentStep)) return;
     if (currentStep === 2 && $$('input[name="topValues"]:checked').length !== 3) {
-      $('#regError2').textContent = 'Selecciona exactamente 3 aspectos para continuar.';
+      $('#regError2').textContent = 'Selecciona exactamente 3 aspectos para continuar';
       return;
     }
     setStep(currentStep + 1);
@@ -170,6 +203,17 @@
   }
   $('#addPet').addEventListener('click', addPet);
 
+  $('#valueChoices').addEventListener('change', event => {
+    if (event.target.name === 'topValues') updatePreferenceState();
+  });
+  $('#importanceRating').addEventListener('click', event => {
+    const button = event.target.closest('[data-rating]');
+    if (!button) return;
+    importanceRating = Number(button.dataset.rating);
+    updateRatingState();
+  });
+  renderPreferenceOptions();
+
   $('#communicationChoices').addEventListener('change', () => {
     const boxes = $$('input[name="communication"]');
     const checked = boxes.filter(box => box.checked);
@@ -177,16 +221,6 @@
       box.disabled = checked.length >= 2 && !box.checked;
       box.closest('.choice').classList.toggle('disabled', box.disabled);
     });
-  });
-  $('#valueChoices').addEventListener('change', event => {
-    if (event.target.name !== 'topValues') return;
-    const boxes = $$('input[name="topValues"]');
-    const checked = boxes.filter(box => box.checked);
-    boxes.forEach(box => {
-      box.disabled = checked.length >= 3 && !box.checked;
-      box.closest('.choice').classList.toggle('disabled', box.disabled);
-    });
-    $('#valueCounter').textContent = `Has seleccionado ${checked.length} de 3`;
   });
   function chosen(name) { return $$(`input[name="${name}"]:checked`).map(input => input.value); }
   function petValues() {
@@ -209,7 +243,8 @@
       box('Medios de pago', `<p>${chosen('paymentMethods').map(escapeHTML).join(' · ') || 'Sin preferencias indicadas'}</p>`, 2) +
       box('Comunicación', `<p>${chosen('communication').map(escapeHTML).join(' · ') || 'Sin preferencias indicadas'}</p>`, 2) +
       box('Autorizaciones', `<p>${consents.filter(consent => consent[1]).map(consent => escapeHTML(consent[0])).join(' · ') || 'No otorgadas'}</p>`, 2) +
-      box('Tres aspectos más valorados', chosen('topValues').map(escapeHTML).join('<br>'), 2);
+      box('Tres aspectos más valorados', chosen('topValues').map(escapeHTML).join('<br>'), 2) +
+      box('Importancia para ANDARA', `<p>${importanceRating} de 3 ${importanceRating === 1 ? 'estrella' : 'estrellas'}</p>`, 2);
     $$('[data-edit-step]').forEach(button => button.addEventListener('click', () => setStep(Number(button.dataset.editStep))));
   }
   async function compressImage(file) {
@@ -292,7 +327,12 @@
         documento_tipo: $('#documentType').value,
         documento_numero: $('#documentNumber').value.trim().toUpperCase(),
         notas: $('#ownerDistrict').value,
-        preferencias: { paymentMethods: chosen('paymentMethods'), communication: chosen('communication'), values: chosen('topValues') },
+        preferencias: {
+          paymentMethods: chosen('paymentMethods'),
+          communication: chosen('communication'),
+          values: chosen('topValues'),
+          importanceRating
+        },
         consentimiento_comercial: commercialConsent,
         consentimiento_fecha: commercialConsent ? new Date().toISOString() : '',
         consentimiento_canal: chosen('communication').join(', '),
