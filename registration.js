@@ -337,7 +337,7 @@
         consentimiento_fecha: commercialConsent ? new Date().toISOString() : '',
         consentimiento_canal: chosen('communication').join(', '),
         consentimiento_finalidad: consentPurposes.join(', ')
-      };
+      };continueButton.disabled = currentStep === 2 && checkedCount !== 3;
       const { error: signupError } = await window.andaraSupabase.auth.signUp({
         email: ownerEmail,
         password: $('#ownerPassword').value,
