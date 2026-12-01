@@ -4,7 +4,7 @@
   var $ = function (selector, root) { return (root || document).querySelector(selector); };
   var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
   var supa = window.andaraSupabase;
-  var ext = { attentions: [], batches: [], movements: [], claims: [], campaigns: [], obligations: [], appointments: [], loyalty: [] };
+  var ext = { attentions: [], batches: [], movements: [], claims: [], campaigns: [], obligations: [], appointments: [], loyalty: [], orders: [], orderItems: [], catalog: [] };
   var liveChannel = null;
   var refreshTimer = null;
   var pendingWeight = null;
@@ -95,9 +95,12 @@
       supa.from('crm_campanas').select('*').order('created_at', { ascending: false }),
       supa.from('crm_compromisos_financieros').select('*').order('fecha_vencimiento', { ascending: true }),
       supa.from('crm_appointments').select('*').order('date', { ascending: true }),
-      supa.from('crm_loyalty_accounts').select('*')
+      supa.from('crm_loyalty_accounts').select('*'),
+      supa.from('petshop_orders').select('*').order('created_at', { ascending: false }),
+      supa.from('petshop_order_items').select('*'),
+      supa.from('petshop_catalog').select('*').order('tipo_producto').order('nombre')
     ]).then(function (results) {
-      var labels = ['atenciones', 'lotes', 'movimientos', 'reclamos', 'campañas', 'compromisos', 'citas', 'puntos de fidelidad'];
+      var labels = ['atenciones', 'lotes', 'movimientos', 'reclamos', 'campañas', 'compromisos', 'citas', 'puntos de fidelidad', 'pedidos PET SHOP', 'productos de pedidos', 'catálogo de farmacia'];
       for (var i = 0; i < results.length; i += 1) {
         if (results[i].error) throw new Error('Falta aplicar la ampliación de Supabase (' + labels[i] + '): ' + results[i].error.message);
       }
@@ -109,6 +112,9 @@
       ext.obligations = results[5].data || [];
       ext.appointments = results[6].data || [];
       ext.loyalty = results[7].data || [];
+      ext.orders = results[8].data || [];
+      ext.orderItems = results[9].data || [];
+      ext.catalog = results[10].data || [];
       renderExtras();
     }).catch(function (error) {
       var box = $('#extraSetupNotice');
@@ -137,6 +143,8 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_loyalty_movements' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_appointments' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_records' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'petshop_orders' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'petshop_catalog' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transacciones' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'propietarios' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'proveedores' }, scheduleRefresh)
@@ -157,10 +165,16 @@
         '<button data-view="atencion" id="nav-atencion"><span class="ico">✚</span><span class="nav-text">Atención</span></button>' +
         '<button data-view="tableros" id="nav-tableros"><span class="ico">▥</span><span class="nav-text">Tableros</span></button>');
     }
+    if (!$('#nav-petshop')) nav.insertAdjacentHTML('beforeend', '<button data-view="pedidosPetshop" id="nav-petshop"><span class="ico">▣</span><span class="nav-text">Pedidos Pet Shop</span></button>');
+    $('#nav-petshop').hidden = !isManager();
+    if (!$('#nav-farmacia')) nav.insertAdjacentHTML('beforeend', '<button data-view="farmacia" id="nav-farmacia"><span class="ico">✚</span><span class="nav-text">Farmacia veterinaria</span></button>');
+    $('#nav-farmacia').hidden = !isManager();
     var main = $('.main');
     if (!main) return;
     if (!$('#view-atencion')) main.insertAdjacentHTML('beforeend', '<section class="view" id="view-atencion"></section>');
     if (!$('#view-tableros')) main.insertAdjacentHTML('beforeend', '<section class="view" id="view-tableros"></section>');
+    if (!$('#view-pedidosPetshop')) main.insertAdjacentHTML('beforeend', '<section class="view" id="view-pedidosPetshop"></section>');
+    if (!$('#view-farmacia')) main.insertAdjacentHTML('beforeend', '<section class="view" id="view-farmacia"></section>');
     var marketing = $('#view-marketing');
     if (marketing) marketing.innerHTML = '<div class="page-head"><div><p class="eyebrow">Marketing responsable</p><h1>Marketing</h1><p>Propuestas por segmento; la aprobación es humana y el envío está desactivado.</p></div>' + byRoleButton('＋ Nueva propuesta', 'campaign-new') + '</div><div class="warning">Asistente de propuesta para demostración, basado en reglas y plantillas; no usa un servicio externo de IA ni genera diagnósticos o recetas. Las respuestas, conversiones y retorno se simulan y se identifican como simulación. No se envían mensajes.</div><div id="campaignComposer" style="margin:14px 0"></div><div class="table-card"><table><thead><tr><th>Campaña</th><th>Segmento / canal</th><th>Calendario</th><th>Aprobación</th><th>Resultados</th><th></th></tr></thead><tbody id="campaignRows"></tbody></table></div>';
     var inventory = $('#view-inventario');
@@ -672,6 +686,7 @@
     var claims = ext.claims.filter(function (c) { return (!from || c.fecha_recepcion >= from) && (!to || c.fecha_recepcion <= to); });
     var obligations = ext.obligations.filter(function (o) { return (!from || (o.fecha_vencimiento || '') >= from) && (!to || (o.fecha_vencimiento || '') <= to); });
     var campaigns = ext.campaigns.filter(function (c) { return (!from || c.fecha_inicio >= from) && (!to || c.fecha_inicio <= to); });
+    var petshopOrders = ext.orders.filter(function (o) { var d=String(o.created_at||'').slice(0,10); return (!from || d>=from) && (!to || d<=to); });
     // Cada atención ya crea su movimiento en transacciones; no sumarla dos veces.
     var income = sales.reduce(function (sum, s) { return sum + Number(s.paid || 0); }, 0);
     var expenses = db.expenses.filter(function (x) { return (!from || x.date >= from) && (!to || x.date <= to); }).reduce(function (n, x) { return n + Number(x.amount || 0); }, 0);
@@ -682,7 +697,7 @@
     var avgTicket = sales.length ? sales.reduce(function (n, s) { return n + Number(s.total || 0); }, 0) / sales.length : 0;
     var clv = db.clients.length ? db.sales.reduce(function (n, s) { return n + Number(s.total || 0); }, 0) / db.clients.length : 0;
     var options = {
-      general: [['Ingresos cobrados', money(income)], ['Atenciones', services.length], ['Citas', appointments.length], ['Reclamos abiertos', claims.filter(function (c) { return c.estado !== 'Cerrado'; }).length], ['Retención estimada', db.clients.length ? Math.round(active * 100 / db.clients.length) + '%' : '0%'], ['Margen de caja', money(income - expenses)]],
+      general: [['Ingresos cobrados', money(income)], ['Atenciones', services.length], ['Citas', appointments.length], ['Reclamos abiertos', claims.filter(function (c) { return c.estado !== 'Cerrado'; }).length], ['Retención estimada', db.clients.length ? Math.round(active * 100 / db.clients.length) + '%' : '0%'], ['Margen de caja', money(income - expenses)], ['Pedidos PET SHOP',petshopOrders.length], ['Ventas PET SHOP verificadas',money(petshopOrders.filter(function(o){return ['Pago verificado','En preparación','Enviado','Entregado'].indexOf(o.estado)>=0;}).reduce(function(n,o){return n+Number(o.total||0);},0))]],
       clientes: [['Propietarios', db.clients.length], ['Retención 12 meses', db.clients.length ? Math.round(active * 100 / db.clients.length) + '%' : '0%'], ['En riesgo / abandono', abandoned], ['Frecuencia media', frequencies.length ? (frequencies.reduce(function (a, b) { return a + b; }, 0) / frequencies.length).toFixed(1) : '0'], ['Ticket promedio', money(avgTicket)], ['CLV histórico por cliente', money(clv)]],
       atencion: [['Atenciones', services.length], ['Vacunas', services.filter(function (a) { return !!a.vacuna_nombre; }).length], ['Próximas dosis', services.filter(function (a) { return a.vacuna_proxima && a.vacuna_proxima >= todayISO(); }).length], ['Veterinarios activos', new Set(services.map(function (a) { return a.veterinario; })).size]],
       crm: [['Oportunidades', db.opportunities.length], ['Seguimientos pendientes', db.reminders.filter(function (r) { return r.status !== 'Completado'; }).length], ['Recurrentes', db.clients.filter(function (c) { return rfm(c).frequency >= 3; }).length], ['En riesgo', abandoned], ['Puntos disponibles', ext.loyalty.reduce(function (n, x) { return n + Number(x.puntos || 0); }, 0)]],
@@ -691,7 +706,8 @@
       proveedores: [['Proveedores', db.providers.length], ['Compras en periodo', db.purchases.filter(function (x) { return (!from || x.date >= from) && (!to || x.date <= to); }).length], ['Compras registradas', money(db.purchases.filter(function (x) { return (!from || x.date >= from) && (!to || x.date <= to); }).reduce(function (n, x) { return n + Number(x.total || 0); }, 0))], ['Con plazo definido', db.providers.filter(function (p) { return Number(p.deliveryDays) > 0; }).length]],
       finanzas: [['Ingresos cobrados', money(income)], ['Egresos registrados', money(expenses)], ['Flujo neto', money(income - expenses)], ['Ticket promedio', money(avgTicket)], ['Cuentas por pagar', money(obligations.filter(function (o) { return o.tipo === 'Por pagar' || o.tipo === 'Sueldo'; }).reduce(function (n, o) { return n + Number(o.monto) - Number(o.pagado); }, 0))], ['Cuentas por cobrar', money(obligations.filter(function (o) { return o.tipo === 'Por cobrar'; }).reduce(function (n, o) { return n + Number(o.monto) - Number(o.pagado); }, 0))]],
       reclamos: [['Casos', claims.length], ['Abiertos', claims.filter(function (c) { return c.estado === 'Abierto'; }).length], ['Vencidos', claims.filter(function (c) { return c.fecha_limite < todayISO() && c.estado !== 'Cerrado'; }).length], ['Cerrados', claims.filter(function (c) { return c.estado === 'Cerrado'; }).length]],
-      marketing: [['Campañas', campaigns.length], ['Borradores', campaigns.filter(function (c) { return c.estado === 'Borrador'; }).length], ['Aprobadas', campaigns.filter(function (c) { return c.estado === 'Aprobada'; }).length], ['Alcance simulado', campaigns.reduce(function (n, c) { return n + Number(c.alcance_simulado || 0); }, 0)]]
+      marketing: [['Campañas', campaigns.length], ['Borradores', campaigns.filter(function (c) { return c.estado === 'Borrador'; }).length], ['Aprobadas', campaigns.filter(function (c) { return c.estado === 'Aprobada'; }).length], ['Alcance simulado', campaigns.reduce(function (n, c) { return n + Number(c.alcance_simulado || 0); }, 0)]],
+      petshop: [['Pedidos',petshopOrders.length],['Pendiente de verificación',petshopOrders.filter(function(o){return o.estado==='Pendiente de verificación de pago';}).length],['En preparación',petshopOrders.filter(function(o){return o.estado==='En preparación';}).length],['Enviados',petshopOrders.filter(function(o){return o.estado==='Enviado';}).length],['Entregados',petshopOrders.filter(function(o){return o.estado==='Entregado';}).length],['Ventas verificadas',money(petshopOrders.filter(function(o){return ['Pago verificado','En preparación','Enviado','Entregado'].indexOf(o.estado)>=0;}).reduce(function(n,o){return n+Number(o.total||0);},0))]]
     };
     return options[moduleKey] || options.general;
   }
@@ -701,7 +717,7 @@
     var module = $('#dashboardModule') ? $('#dashboardModule').value : 'general';
     var from = $('#dashboardFrom') ? $('#dashboardFrom').value : '';
     var to = $('#dashboardTo') ? $('#dashboardTo').value : '';
-    var modules = [['general', 'Gerencia'], ['clientes', 'Clientes'], ['atencion', 'Atención'], ['crm', 'CRM'], ['citas', 'Citas'], ['inventario', 'Inventario'], ['proveedores', 'Proveedores'], ['finanzas', 'Finanzas'], ['reclamos', 'Reclamos'], ['marketing', 'Marketing']];
+    var modules = [['general', 'Gerencia'], ['clientes', 'Clientes'], ['atencion', 'Atención'], ['crm', 'CRM'], ['citas', 'Citas'], ['inventario', 'Inventario'], ['proveedores', 'Proveedores'], ['finanzas', 'Finanzas'], ['reclamos', 'Reclamos'], ['marketing', 'Marketing'], ['petshop','Pedidos PET SHOP']];
     section.innerHTML = '<div class="page-head"><div><p class="eyebrow">Actualización en vivo</p><h1>Tableros</h1><p>Indicadores calculados con los registros disponibles en Supabase.</p></div></div>' +
       '<div class="toolbar panel" style="margin-bottom:14px"><label>Tablero <select id="dashboardModule">' + modules.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === module ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<label>Desde <input id="dashboardFrom" type="date" value="' + html(from) + '"></label><label>Hasta <input id="dashboardTo" type="date" value="' + html(to) + '"></label></div>' +
@@ -723,6 +739,103 @@
     renderSupplierScores();
     renderObligations();
     renderDashboard();
+    renderPetshopOrders();
+    renderPharmacyCatalog();
+  }
+
+  function renderPharmacyCatalog() {
+    var section = $('#view-farmacia');
+    if (!section || !isManager()) return;
+    var rows = (ext.catalog || []).filter(function (item) { return item.tipo_producto === 'farmacia'; });
+    section.innerHTML = '<div class="page-head"><div><p class="eyebrow">Catálogo público conectado</p><h1>Farmacia veterinaria</h1><p>Administra aquí los productos que aparecen en la página. Los DEMO no se pueden comprar hasta reemplazar sus datos.</p></div><button class="btn primary" type="button" data-extra-action="pharmacy-new">＋ Agregar producto</button></div>' +
+      '<div class="warning">Los productos de ejemplo están marcados DEMO y no admiten compras. No incluyas medicamentos, indicaciones ni precios hasta confirmar los datos reales. Para retirar un producto, desactívalo; así se conserva el historial de pedidos.</div>' +
+      '<div class="table-card"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado</th><th>Web</th><th></th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (item) {
+        return '<tr><td><b>' + html(item.nombre) + '</b><small class="subtext">SKU: ' + html(item.sku) + (item.descripcion ? ' · ' + html(item.descripcion) : '') + '</small></td><td>' + html(item.categoria || '—') + '</td><td>' + (item.es_demo ? 'Por definir' : money(item.precio)) + '</td><td>' + statusBadge(item.es_demo ? 'DEMO' : item.activo ? 'Activo' : 'Retirado', item.es_demo ? 'amber' : item.activo ? 'green' : 'red') + '</td><td>' + (item.activo ? 'Visible' : 'Oculto') + '</td><td class="actions"><button class="text-btn" data-extra-action="pharmacy-edit" data-id="' + html(item.sku) + '">Editar</button>' + (item.activo ? '<button class="text-btn danger" data-extra-action="pharmacy-toggle" data-id="' + html(item.sku) + '" data-active="false">Retirar</button>' : '<button class="text-btn" data-extra-action="pharmacy-toggle" data-id="' + html(item.sku) + '" data-active="true">Reactivar</button>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="6">' + window.empty('✚', 'Sin productos de farmacia', 'Agrega el catálogo real desde aquí. Los ejemplos se pueden reemplazar.') + '</td></tr>') +
+      '</tbody></table></div>';
+  }
+
+  function openPharmacyProduct(item) {
+    if (!isManager()) return notify('Solo administración y operación pueden editar el catálogo.');
+    var existing = !!item;
+    var data = item || {};
+    var htmlForm = '<div class="form-grid"><div class="field"><label>Nombre *</label><input name="nombre" required maxlength="100" value="' + html(data.nombre || '') + '"></div>' +
+      '<div class="field"><label>Categoría</label><input name="categoria" maxlength="50" value="' + html(data.categoria || 'Cuidado') + '"></div>' +
+      '<div class="field"><label>Precio de venta (S/) *</label><input name="precio" type="number" min="0" step="0.01" required value="' + Number(data.precio || 0) + '"></div>' +
+      '<div class="field"><label>Imagen (nombre de archivo o URL)</label><input name="imagen" maxlength="500" value="' + html(data.imagen || 'farmacia-producto-demo.svg') + '"></div>' +
+      '<div class="field full"><label>Descripción</label><textarea name="descripcion" maxlength="300">' + html(data.descripcion || '') + '</textarea></div>' +
+      (existing ? '<div class="field full"><label class="checkline"><input type="checkbox" name="es_demo" ' + (data.es_demo ? 'checked' : '') + '> Mantener marcado como DEMO (no se podrá comprar)</label></div><div class="field full"><label class="checkline"><input type="checkbox" name="activo" ' + (data.activo ? 'checked' : '') + '> Visible en la página pública</label></div>' : '<div class="field full"><label class="checkline"><input type="checkbox" name="es_demo" checked> Guardar como DEMO hasta completar datos reales</label></div>') +
+      '</div>';
+    window.openFormModal(existing ? 'Editar producto de farmacia' : 'Agregar producto de farmacia', htmlForm, async function (form) {
+      var name = String(form.get('nombre') || '').trim();
+      var demo = form.has('es_demo');
+      var price = Number(form.get('precio') || 0);
+      if (!name) return notify('Escribe el nombre del producto.');
+      if (!demo && price <= 0) return notify('Indica un precio mayor a cero o deja marcado DEMO.');
+      var sku = existing ? data.sku : 'farm-' + name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 35) + '-' + Math.random().toString(36).slice(2, 6);
+      var payload = { sku: sku, nombre: name, precio: demo ? 0 : price, imagen: String(form.get('imagen') || '').trim() || 'farmacia-producto-demo.svg', activo: existing ? form.has('activo') : true, tipo_producto: 'farmacia', categoria: String(form.get('categoria') || 'Cuidado').trim(), descripcion: String(form.get('descripcion') || '').trim(), es_demo: demo, updated_at: new Date().toISOString() };
+      var result = existing ? await supa.from('petshop_catalog').update(payload).eq('sku', sku) : await supa.from('petshop_catalog').insert(payload);
+      if (result.error) return notify('No se guardó el producto: ' + result.error.message);
+      window.closeModal();
+      await reloadAll();
+      notify(existing ? 'Producto actualizado.' : 'Producto agregado.');
+    });
+  }
+
+  async function setPharmacyProductActive(sku, active) {
+    if (!isManager()) return notify('Solo administración y operación pueden editar el catálogo.');
+    var result = await supa.from('petshop_catalog').update({ activo: active, updated_at: new Date().toISOString() }).eq('sku', sku).eq('tipo_producto', 'farmacia');
+    if (result.error) return notify('No se pudo actualizar el producto: ' + result.error.message);
+    await reloadAll();
+    notify(active ? 'Producto visible en la web.' : 'Producto retirado de la web; el historial se conserva.');
+  }
+
+  function renderPetshopOrders() {
+    var section = $('#view-pedidosPetshop');
+    if (!section || !isManager()) return;
+    var orders = ext.orders || [];
+    var search = $('#petshopOrderSearch') ? $('#petshopOrderSearch').value.trim().toLowerCase() : '';
+    var status = $('#petshopOrderStatus') ? $('#petshopOrderStatus').value : '';
+    var from = $('#petshopOrderFrom') ? $('#petshopOrderFrom').value : '';
+    var to = $('#petshopOrderTo') ? $('#petshopOrderTo').value : '';
+    var method = $('#petshopOrderMethod') ? $('#petshopOrderMethod').value : '';
+    var filtered = orders.filter(function (o) {
+      var line = [o.codigo,o.nombres,o.apellidos,o.dni,o.celular].join(' ').toLowerCase();
+      return (!search || line.indexOf(search)>=0) && (!status || o.estado===status) && (!method || o.metodo_pago===method) && (!from || o.created_at.slice(0,10)>=from) && (!to || o.created_at.slice(0,10)<=to);
+    });
+    var count = function (s) { return orders.filter(function (o) { return o.estado === s; }).length; };
+    var verified = orders.filter(function (o) { return ['Pago verificado','En preparación','Enviado','Entregado'].indexOf(o.estado)>=0; }).reduce(function (n,o) { return n+Number(o.total||0); },0);
+    section.innerHTML = '<div class="page-head"><div><p class="eyebrow">Ventas de la tienda en línea</p><h1>Pedidos Pet Shop</h1><p>Pedidos persistentes conectados con la tienda. Los comprobantes se mantienen privados.</p></div></div>' +
+      '<div class="stats">' + [['Total',orders.length],['Pendiente de verificación',count('Pendiente de verificación de pago')],['Pago verificado',count('Pago verificado')],['En preparación',count('En preparación')],['Enviados',count('Enviado')],['Entregados',count('Entregado')],['Ventas verificadas',money(verified)]].map(function(x){return '<div class="stat"><div class="label">'+x[0]+'</div><strong>'+x[1]+'</strong></div>';}).join('') + '</div>' +
+      '<div class="panel"><div class="toolbar"><label>Buscar <input id="petshopOrderSearch" value="'+html(search)+'" placeholder="Código, nombre, DNI o celular"></label><label>Estado <select id="petshopOrderStatus"><option value="">Todos</option>'+['Pendiente de evidencia','Pendiente de verificación de pago','Pago verificado','En preparación','Enviado','Entregado','Cancelado'].map(function(s){return '<option'+(status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label><label>Pago <select id="petshopOrderMethod"><option value="">Todos</option>'+['Yape','Transferencia BCP'].map(function(s){return '<option'+(method===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label><label>Desde <input type="date" id="petshopOrderFrom" value="'+html(from)+'"></label><label>Hasta <input type="date" id="petshopOrderTo" value="'+html(to)+'"></label></div><div class="table-card"><table><thead><tr><th>Código / fecha</th><th>Cliente / contacto</th><th>DNI</th><th>Productos</th><th>Total</th><th>Pago</th><th>Estado / comprobante</th><th></th></tr></thead><tbody>'+ (filtered.map(function(o){var products=ext.orderItems.filter(function(i){return i.pedido_id===o.id;}).map(function(i){return i.nombre+' × '+i.cantidad;}).join(', ');return '<tr><td><b>'+html(o.codigo)+'</b><small class="subtext">'+dateLabel(o.created_at)+'</small></td><td>'+html(o.nombres+' '+o.apellidos)+'<small class="subtext">'+html(o.celular)+'</small></td><td>'+html(o.dni)+'</td><td class="subtext">'+html(products||'Sin detalle')+'</td><td>'+money(o.total)+'</td><td>'+html(o.metodo_pago)+'</td><td>'+statusBadge(o.estado,o.estado==='Pendiente de verificación de pago'?'amber':'')+'<small class="subtext">'+(o.comprobante_ruta?'Comprobante privado':'Sin comprobante')+'</small></td><td><button class="text-btn" data-extra-action="petshop-order-open" data-id="'+html(o.id)+'">Ver detalle</button></td></tr>';}).join('') || '<tr><td colspan="8">'+window.empty('▣','No hay pedidos con estos filtros','Cuando un cliente termine su compra, aparecerá aquí.')+'</td></tr>')+'</tbody></table></div></div>';
+    ['petshopOrderSearch','petshopOrderStatus','petshopOrderFrom','petshopOrderTo','petshopOrderMethod'].forEach(function(id){var el=$('#'+id);if(!el)return;if(id==='petshopOrderSearch')el.addEventListener('input',function(){var pos=this.selectionStart;renderPetshopOrders();var next=$('#petshopOrderSearch');next.focus();next.setSelectionRange(pos,pos);});else el.addEventListener('change',renderPetshopOrders);});
+  }
+
+  async function openPetshopOrder(idValue) {
+    if (!isManager()) return;
+    var o = ext.orders.find(function (x) { return x.id === idValue; }); if (!o) return;
+    var itemsRes = await supa.from('petshop_order_items').select('*').eq('pedido_id',o.id);
+    if (itemsRes.error) return notify('No se pudieron cargar los productos: '+itemsRes.error.message);
+    var historyRes = await supa.from('petshop_order_status_history').select('*').eq('pedido_id',o.id).order('created_at',{ascending:true});
+    if (historyRes.error) return notify('No se pudo cargar el historial del pedido: '+historyRes.error.message);
+    var signed='';
+    if(o.comprobante_ruta){var file=await supa.storage.from('petshop-payment-proofs').createSignedUrl(o.comprobante_ruta,120);if(!file.error)signed=file.data.signedUrl;}
+    var actions='';
+    if(o.estado==='Pendiente de verificación de pago')actions='<button class="btn primary" data-extra-action="petshop-order-status" data-id="'+html(o.id)+'" data-status="Pago verificado">Verificar pago</button><button class="btn danger" data-extra-action="petshop-order-status" data-id="'+html(o.id)+'" data-status="Cancelado">Cancelar pedido</button>';
+    else if(o.estado==='Pago verificado')actions='<button class="btn primary" data-extra-action="petshop-order-status" data-id="'+html(o.id)+'" data-status="En preparación">Pasar a preparación</button>';
+    else if(o.estado==='En preparación')actions='<button class="btn primary" data-extra-action="petshop-order-status" data-id="'+html(o.id)+'" data-status="Enviado">Marcar enviado</button>';
+    else if(o.estado==='Enviado')actions='<button class="btn primary" data-extra-action="petshop-order-status" data-id="'+html(o.id)+'" data-status="Entregado">Marcar entregado</button>';
+    var proofPreview=signed&&o.comprobante_tipo&&o.comprobante_tipo.indexOf('image/')===0?'<a href="'+html(signed)+'" target="_blank" rel="noopener"><img src="'+html(signed)+'" alt="Comprobante privado de '+html(o.codigo)+'" style="display:block;max-width:100%;max-height:360px;object-fit:contain;margin:12px auto;border-radius:10px"></a><a class="btn" href="'+html(signed)+'" target="_blank" rel="noopener">Abrir comprobante</a>':signed?'<a class="btn" href="'+html(signed)+'" target="_blank" rel="noopener">Abrir PDF privado</a>':'<p class="muted">No hay evidencia adjunta.</p>';
+    var historyHtml=(historyRes.data||[]).map(function(h){return '<div class="timeline-item"><small>'+dateLabel(h.created_at)+' · '+html(h.cambiado_por?'Personal ANDARA':'Sistema')+'</small><p>'+html(h.estado_anterior||'Inicio')+' → <b>'+html(h.estado_nuevo)+'</b>'+ (h.nota?' · '+html(h.nota):'')+'</p></div>';}).join('');
+    window.openInfoModal('Pedido '+o.codigo,'<div class="detail-grid"><div class="detail-box"><small>Cliente</small><b>'+html(o.nombres+' '+o.apellidos)+'</b></div><div class="detail-box"><small>DNI · celular</small><b>'+html(o.dni+' · '+o.celular)+'</b></div><div class="detail-box"><small>Correo</small><b>'+html(o.correo)+'</b></div><div class="detail-box"><small>Envío</small><b>'+html([o.direccion,o.distrito,o.provincia,o.departamento,o.referencia].filter(Boolean).join(', '))+'</b></div><div class="detail-box"><small>Método / fecha</small><b>'+html(o.metodo_pago)+' · '+dateLabel(o.created_at)+'</b></div><div class="detail-box"><small>Total / estado</small><b>'+money(o.total)+' · '+html(o.estado)+'</b></div></div><div class="panel" style="margin-top:14px"><h2>Productos</h2>'+itemsRes.data.map(function(i){return '<div class="timeline-item"><b>'+html(i.nombre)+'</b> · '+html(i.cantidad)+' × '+money(i.precio_unitario)+' = '+money(i.subtotal)+'</div>';}).join('')+'</div><div class="panel" style="margin-top:14px"><h2>Comprobante de pago</h2>'+proofPreview+'</div><div class="panel" style="margin-top:14px"><h2>Historial del pedido</h2>'+historyHtml+'</div><div class="quick" style="margin-top:14px">'+actions+'</div>');
+  }
+  async function setPetshopOrderStatus(idValue,status) {
+    if (!isManager()) return notify('Solo administración y operación pueden actualizar pedidos.');
+    if(status==='Pago verificado'&&!confirm('Confirma que revisaste el comprobante y el dinero ingresó a la cuenta.'))return;
+    var result=await supa.rpc('petshop_actualizar_estado',{p_pedido_id:idValue,p_estado:status,p_nota:''});
+    if(result.error)return notify('No se actualizó el pedido: '+result.error.message);
+    await reloadAll(); notify('Pedido actualizado: '+status+'.');
   }
 
   function openClientExtraDetail(clientId) {
@@ -783,6 +896,11 @@
       else if (action === 'appointment-cancel') updateAppointment(idValue, { status: 'Cancelada' }, 'Cita cancelada.');
       else if (action === 'appointment-noshow') updateAppointment(idValue, { no_show: true, status: 'Inasistencia' }, 'Inasistencia registrada.');
       else if (action === 'appointment-reminder') updateAppointment(idValue, { reminder_status: 'Simulado' }, 'Recordatorio marcado como simulado; no se envió mensaje.');
+      else if (action === 'petshop-order-open') openPetshopOrder(idValue);
+      else if (action === 'petshop-order-status') setPetshopOrderStatus(idValue,target.dataset.status);
+      else if (action === 'pharmacy-new') openPharmacyProduct(null);
+      else if (action === 'pharmacy-edit') openPharmacyProduct(ext.catalog.find(function (item) { return item.sku === idValue; }));
+      else if (action === 'pharmacy-toggle') setPharmacyProductActive(idValue, target.dataset.active === 'true');
     });
     var appointmentHead = $('#view-citas .page-head .toolbar');
     if (appointmentHead && !$('#appointmentAddBtn')) appointmentHead.insertAdjacentHTML('beforeend', byRoleButton('＋ Nueva cita', 'appointment-new'));
@@ -813,6 +931,8 @@
     renderExtras();
   };
   window.showView = function (name) {
+    if (name === 'pedidosPetshop' && !isManager()) return notify('Esta sección es privada para el personal autorizado.');
+    if (name === 'farmacia' && !isManager()) return notify('Esta sección es privada para el personal autorizado.');
     baseShowView(name);
     renderExtras();
   };

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-labelledby="title desc">
+  <title id="title">Producto de farmacia veterinaria de demostración</title>
+  <desc id="desc">Ilustración de una caja y un frasco con una huella animal.</desc>
+  <rect width="640" height="480" rx="36" fill="#F6F2EC"/>
+  <circle cx="320" cy="235" r="150" fill="#fff" stroke="#CBB79A" stroke-width="8"/>
+  <path d="M245 169h150v190H245z" fill="#0D1B2A" rx="20"/>
+  <path d="M278 132h84v40h-84z" fill="#CBB79A"/>
+  <path d="M283 257c0-23 16-41 37-41 21 0 37 18 37 41 0 17-11 26-24 23l-13-5-13 5c-13 3-24-6-24-23Z" fill="#CBB79A"/>
+  <ellipse cx="299" cy="198" rx="9" ry="13" fill="#CBB79A"/><ellipse cx="321" cy="188" rx="9" ry="13" fill="#CBB79A"/><ellipse cx="344" cy="198" rx="9" ry="13" fill="#CBB79A"/>
+  <text x="320" y="410" text-anchor="middle" fill="#0D1B2A" font-family="Arial,sans-serif" font-size="23" font-weight="700">IMAGEN DE DEMOSTRACIÓN</text>
+</svg>

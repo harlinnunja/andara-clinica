@@ -1,0 +1,13 @@
+.header-ctas{display:flex;align-items:center;gap:8px;flex:none}
+.cta.appointment-cta{background:#fff;color:var(--green);border:1px solid var(--line);box-shadow:none}
+.pharmacy-heading p{margin:9px auto 0;color:var(--muted);max-width:600px}
+.pharmacy-grid{margin-top:23px}
+.pharmacy-grid .product-photo{background:linear-gradient(145deg,#fff,#F6F2EC)}
+.product-demo-badge{position:absolute;top:12px;left:12px;padding:5px 9px;border-radius:30px;background:#fff0d2;color:#68440a;font-size:10px;font-weight:900;letter-spacing:.08em}
+.product-photo{position:relative}
+.pharmacy-demo-note{margin:18px auto 0;text-align:center;color:var(--muted);font-size:12px}
+.pharmacy-loading{grid-column:1/-1;padding:25px;text-align:center;color:var(--muted)}
+.add-cart:disabled{opacity:.62;cursor:not-allowed}
+@media(max-width:1050px){.header-inner{gap:14px}.header-ctas{gap:6px}.header-ctas .cta{padding:10px 12px;font-size:10px}.brand{width:130px}}
+@media(max-width:800px){.header-inner{gap:10px}.header-ctas{margin-left:auto}.header-ctas .cta{padding:9px 10px;font-size:9px}.brand{width:106px}.menu-toggle{flex:none}}
+@media(max-width:560px){.header-inner{width:calc(100% - 20px);gap:7px}.header-ctas .cta{padding:8px 9px;font-size:8px;letter-spacing:0}.brand{width:76px;height:64px}.menu-toggle{padding:6px 8px;font-size:17px}.pharmacy-grid{grid-template-columns:1fr;max-width:400px;margin-inline:auto}}
