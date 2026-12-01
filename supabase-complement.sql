@@ -66,8 +66,8 @@ create policy crm_records_admin_delete on public.crm_records
 create table if not exists public.crm_appointments (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
-  client_id uuid,
-  pet_id uuid,
+  client_id bigint,
+  pet_id bigint,
   owner_name text not null,
   document_type text,
   document_number text,
@@ -84,6 +84,23 @@ create table if not exists public.crm_appointments (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Corrige referencias UUID de una ejecución anterior fallida; los IDs base son BIGINT.
+do $$
+declare v_client_type text; v_pet_type text;
+begin
+  select data_type into v_client_type from information_schema.columns
+    where table_schema='public' and table_name='crm_appointments' and column_name='client_id';
+  select data_type into v_pet_type from information_schema.columns
+    where table_schema='public' and table_name='crm_appointments' and column_name='pet_id';
+  if v_client_type='uuid' then
+    update public.crm_appointments set client_id=null;
+    alter table public.crm_appointments alter column client_id type bigint using null::bigint;
+  end if;
+  if v_pet_type='uuid' then
+    update public.crm_appointments set pet_id=null;
+    alter table public.crm_appointments alter column pet_id type bigint using null::bigint;
+  end if;
+end $$;
 alter table public.crm_appointments enable row level security;
 grant select, update, delete on public.crm_appointments to authenticated;
 create unique index if not exists crm_appointments_one_open_slot
@@ -129,9 +146,10 @@ create policy crm_public_settings_admin_delete on public.crm_public_settings
   for delete to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.rol = 'admin'));
 
+drop function if exists public.registrar_familia_publica(jsonb,jsonb);
 create or replace function public.registrar_familia_publica(p_owner jsonb, p_pets jsonb)
-returns uuid language plpgsql security definer set search_path = public as $$
-declare v_owner_id uuid; v_pet jsonb;
+returns bigint language plpgsql security definer set search_path = public as $$
+declare v_owner_id bigint; v_pet jsonb;
 begin
   if coalesce(trim(p_owner->>'nombre'), '') = '' or coalesce(trim(p_owner->>'celular'), '') !~ '^9[0-9]{8}$' then
     raise exception 'Revisa el nombre y el celular de 9 dígitos.';

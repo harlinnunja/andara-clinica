@@ -8,7 +8,7 @@ create extension if not exists btree_gist;
 -- Lotes individuales y trazabilidad de sus entradas y salidas.
 create table if not exists public.crm_inventory_batches (
   id uuid primary key default gen_random_uuid(),
-  producto_id uuid not null references public.productos(id) on delete restrict,
+  producto_id bigint not null references public.productos(id) on delete restrict,
   lote text not null,
   vence date,
   stock_actual numeric(12,3) not null default 0 check (stock_actual >= 0),
@@ -45,7 +45,7 @@ on conflict (producto_id, lote) do nothing;
 
 create table if not exists public.crm_inventory_movements (
   id uuid primary key default gen_random_uuid(),
-  producto_id uuid not null references public.productos(id) on delete restrict,
+  producto_id bigint not null references public.productos(id) on delete restrict,
   lote_id uuid references public.crm_inventory_batches(id) on delete restrict,
   atencion_id uuid,
   tipo text not null check (tipo in ('entrada','salida','uso_atencion','ajuste')),
@@ -112,8 +112,8 @@ end $$;
 
 create table if not exists public.crm_atenciones (
   id uuid primary key default gen_random_uuid(),
-  propietario_id uuid not null references public.propietarios(id) on delete restrict,
-  mascota_id uuid not null references public.mascotas(id) on delete restrict,
+  propietario_id bigint not null references public.propietarios(id) on delete restrict,
+  mascota_id bigint not null references public.mascotas(id) on delete restrict,
   cita_id uuid references public.crm_appointments(id) on delete set null,
   fecha timestamptz not null default now(),
   veterinario text not null,
@@ -122,7 +122,7 @@ create table if not exists public.crm_atenciones (
   motivo text,
   hallazgos text,
   peso_kg numeric(8,3) check (peso_kg is null or peso_kg > 0),
-  vacuna_producto_id uuid references public.productos(id) on delete set null,
+  vacuna_producto_id bigint references public.productos(id) on delete set null,
   vacuna_nombre text,
   vacuna_dosis text,
   vacuna_proxima date,
@@ -146,8 +146,8 @@ create table if not exists public.crm_reclamos (
   id uuid primary key default gen_random_uuid(),
   codigo text not null unique,
   tipo text not null check (tipo in ('Reclamo','Queja')),
-  propietario_id uuid references public.propietarios(id) on delete set null,
-  mascota_id uuid references public.mascotas(id) on delete set null,
+  propietario_id bigint references public.propietarios(id) on delete set null,
+  mascota_id bigint references public.mascotas(id) on delete set null,
   atencion_id uuid references public.crm_atenciones(id) on delete set null,
   responsable text not null,
   estado text not null default 'Abierto' check (estado in ('Abierto','En atención','Respondido','Cerrado')),
@@ -252,13 +252,13 @@ for all to authenticated using (
 
 -- Programa sencillo de puntos: cada S/ 10 efectivamente cobrados en una atención = 1 punto.
 create table if not exists public.crm_loyalty_accounts (
-  propietario_id uuid primary key references public.propietarios(id) on delete cascade,
+  propietario_id bigint primary key references public.propietarios(id) on delete cascade,
   puntos integer not null default 0 check (puntos >= 0),
   updated_at timestamptz not null default now()
 );
 create table if not exists public.crm_loyalty_movements (
   id uuid primary key default gen_random_uuid(),
-  propietario_id uuid not null references public.propietarios(id) on delete cascade,
+  propietario_id bigint not null references public.propietarios(id) on delete cascade,
   atencion_id uuid references public.crm_atenciones(id) on delete set null,
   tipo text not null check (tipo in ('Acumulación','Canje')),
   puntos integer not null check (puntos > 0),
@@ -288,7 +288,7 @@ set payload = jsonb_set(payload, '{status}', to_jsonb(case
 where collection = 'opportunities' and payload->>'status' in ('Cotizado','En seguimiento','Agendado');
 
 create or replace function public.crm_registrar_movimiento_lote(
-  p_producto_id uuid, p_lote_id uuid, p_tipo text, p_cantidad numeric,
+  p_producto_id bigint, p_lote_id uuid, p_tipo text, p_cantidad numeric,
   p_motivo text, p_lote text default null, p_vence date default null,
   p_costo numeric default 0
 ) returns uuid
@@ -327,19 +327,19 @@ begin
   end if;
   return v_lote_id;
 end $$;
-revoke all on function public.crm_registrar_movimiento_lote(uuid,uuid,text,numeric,text,text,date,numeric) from public;
-grant execute on function public.crm_registrar_movimiento_lote(uuid,uuid,text,numeric,text,text,date,numeric) to authenticated;
+revoke all on function public.crm_registrar_movimiento_lote(bigint,uuid,text,numeric,text,text,date,numeric) from public;
+grant execute on function public.crm_registrar_movimiento_lote(bigint,uuid,text,numeric,text,text,date,numeric) to authenticated;
 
 create or replace function public.crm_registrar_atencion_completa(p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_id uuid := gen_random_uuid();
-  v_owner uuid := (p_data->>'propietario_id')::uuid;
-  v_pet uuid := (p_data->>'mascota_id')::uuid;
+  v_owner bigint := (p_data->>'propietario_id')::bigint;
+  v_pet bigint := (p_data->>'mascota_id')::bigint;
   v_appointment uuid := nullif(p_data->>'cita_id','')::uuid;
   v_event jsonb;
   v_item jsonb;
-  v_product uuid;
+  v_product bigint;
   v_batch uuid;
   v_qty numeric;
   v_total numeric := greatest(coalesce((p_data->>'total')::numeric,0),0);
@@ -374,13 +374,13 @@ begin
   values
     (v_id,v_owner,v_pet,v_appointment,v_date::timestamptz,p_data->>'veterinario',nullif(p_data->>'consultorio',''),
      v_service,nullif(p_data->>'motivo',''),nullif(p_data->>'hallazgos',''),
-     nullif(p_data->>'peso_kg','')::numeric,nullif(p_data->>'vacuna_producto_id','')::uuid,
+      nullif(p_data->>'peso_kg','')::numeric,nullif(p_data->>'vacuna_producto_id','')::bigint,
      nullif(p_data->>'vacuna_nombre',''),nullif(p_data->>'vacuna_dosis',''),
      nullif(p_data->>'vacuna_proxima','')::date,nullif(p_data->>'desparasitacion',''),
      v_total,v_paid,nullif(p_data->>'metodo_pago',''),auth.uid());
 
   for v_item in select value from jsonb_array_elements(coalesce(p_data->'insumos','[]'::jsonb)) loop
-    v_product := (v_item->>'producto_id')::uuid;
+    v_product := (v_item->>'producto_id')::bigint;
     v_batch := (v_item->>'lote_id')::uuid;
     v_qty := (v_item->>'cantidad')::numeric;
     if v_qty <= 0 then raise exception 'La cantidad de cada insumo debe ser mayor que cero.'; end if;
@@ -435,9 +435,9 @@ begin
   end if;
 
   insert into public.transacciones
-    (id,fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable)
+    (fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable)
   values
-    (v_id,v_date,v_owner,v_pet,nullif(p_data->>'vacuna_producto_id','')::uuid,1,v_total,
+    (v_date,v_owner,v_pet,nullif(p_data->>'vacuna_producto_id','')::bigint,1,v_total,
      nullif(p_data->>'metodo_pago',''),case when v_paid=v_total then 'Pagado' when v_paid>0 then 'Parcial' else 'Pendiente' end,
      'venta',jsonb_build_object('id',v_id,'date',v_date,'clientId',v_owner,'petId',v_pet,
        'description',v_service || case when coalesce(p_data->>'vacuna_nombre','')<>'' then ' · ' || p_data->>'vacuna_nombre' else '' end,
@@ -474,7 +474,8 @@ end $$;
 revoke all on function public.crm_aprobar_campana(uuid) from public;
 grant execute on function public.crm_aprobar_campana(uuid) to authenticated;
 
-create or replace function public.crm_simular_campana(p_id uuid,p_contactos uuid[])
+drop function if exists public.crm_simular_campana(uuid,uuid[]);
+create or replace function public.crm_simular_campana(p_id uuid,p_contactos bigint[])
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_campaign public.crm_campanas%rowtype; v_count integer; v_responses integer; v_conversions integer; v_cost numeric; v_return numeric;
 begin
@@ -484,7 +485,7 @@ begin
   select * into v_campaign from public.crm_campanas where id=p_id and estado='Aprobada' for update;
   if not found then raise exception 'Primero debe aprobarse la campaña una persona responsable.'; end if;
   select count(*) into v_count from public.propietarios o
-  where o.id=any(coalesce(p_contactos,'{}'::uuid[]))
+  where o.id=any(coalesce(p_contactos,'{}'::bigint[]))
     and coalesce(o.consentimiento_comercial,false)=true
     and (
       (v_campaign.canal='WhatsApp' and coalesce(o.consentimiento_canal,'') ilike '%whatsapp%')
@@ -501,8 +502,8 @@ begin
     where id=p_id;
   return jsonb_build_object('alcance',v_count,'respuestas',v_responses,'conversiones',v_conversions,'costo',v_cost,'retorno',v_return,'es_simulacion',true);
 end $$;
-revoke all on function public.crm_simular_campana(uuid,uuid[]) from public;
-grant execute on function public.crm_simular_campana(uuid,uuid[]) to authenticated;
+revoke all on function public.crm_simular_campana(uuid,bigint[]) from public;
+grant execute on function public.crm_simular_campana(uuid,bigint[]) to authenticated;
 
 create or replace function public.crm_aplicar_compromiso(p_id uuid,p_monto numeric)
 returns void language plpgsql security definer set search_path = public as $$
@@ -520,9 +521,9 @@ begin
     estado=case when v_new_paid >= monto then 'Pagado' else 'Parcial' end where id=p_id;
   v_type := case when v_row.tipo='Por cobrar' then 'venta' else 'egreso' end;
   insert into public.transacciones
-    (id,fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable)
+    (fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable)
   values
-    (v_tx,current_date,null,null,null,1,p_monto,'Registro de compromiso','Pagado',v_type,
+    (current_date,null,null,null,1,p_monto,'Registro de compromiso','Pagado',v_type,
      jsonb_build_object('id',v_tx,'date',current_date,'description',v_row.concepto || ' · ' || v_row.tipo,
        'amount',p_monto,'total',p_monto,'paid',p_monto,'status','Pagado','method','Registro de compromiso',
        'category',coalesce(v_row.linea,v_row.tipo),'responsible',v_row.tercero),
@@ -531,7 +532,8 @@ end $$;
 revoke all on function public.crm_aplicar_compromiso(uuid,numeric) from public;
 grant execute on function public.crm_aplicar_compromiso(uuid,numeric) to authenticated;
 
-create or replace function public.crm_canjar_puntos(p_propietario_id uuid,p_puntos integer,p_motivo text)
+drop function if exists public.crm_canjar_puntos(uuid,integer,text);
+create or replace function public.crm_canjar_puntos(p_propietario_id bigint,p_puntos integer,p_motivo text)
 returns integer language plpgsql security definer set search_path = public as $$
 declare v_balance integer;
 begin
@@ -548,8 +550,8 @@ begin
     values (p_propietario_id,'Canje',p_puntos,trim(p_motivo),auth.uid());
   return v_balance-p_puntos;
 end $$;
-revoke all on function public.crm_canjar_puntos(uuid,integer,text) from public;
-grant execute on function public.crm_canjar_puntos(uuid,integer,text) to authenticated;
+revoke all on function public.crm_canjar_puntos(bigint,integer,text) from public;
+grant execute on function public.crm_canjar_puntos(bigint,integer,text) to authenticated;
 
 -- Fecha límite de reclamo: se calcula en días hábiles, excluyendo fines de semana.
 create or replace function public.crm_fecha_limite_habil(p_fecha date,p_dias integer)

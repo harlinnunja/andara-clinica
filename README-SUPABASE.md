@@ -16,6 +16,8 @@ En **Supabase → SQL Editor**, ejecuta los archivos en este orden:
 3. `supabase-petshop.sql`
 4. Opcional: `supabase-demo-data.sql` para llenar los módulos con registros ficticios identificados como DEMO.
 
+También puedes usar `supabase-todo-en-uno.sql`, que junta esos cuatro archivos en el orden correcto e incluye ejemplos DEMO. Está pensado para el proyecto Supabase de ANDARA que ya tiene las tablas base del CRM. Pégalo completo en una consulta nueva del SQL Editor y ejecútalo una sola vez.
+
 El segundo archivo agrega lotes, movimientos, atenciones, agenda interna, casos de reclamo, campañas y compromisos financieros. El tercero agrega pedidos PET SHOP, comprobantes privados y el registro automático en Finanzas cuando se verifica el pago. Ejecuta cada archivo completo, de uno en uno.
 
 Si ya habías ejecutado `supabase-petshop.sql`, vuelve a ejecutarlo después de subir esta versión. El script agrega los campos del catálogo y los ejemplos DEMO de farmacia sin reemplazar los productos existentes. En el CRM, abre **Farmacia veterinaria** para agregar, editar o retirar productos. Retirar oculta el producto de la web y conserva los pedidos anteriores. Los artículos DEMO no se pueden comprar; desmárcalos, completa un precio real y los demás datos antes de publicarlos.

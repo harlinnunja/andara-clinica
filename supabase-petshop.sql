@@ -246,8 +246,8 @@ begin
   update public.petshop_orders set estado=p_estado,updated_at=now() where id=p_pedido_id;
   insert into public.petshop_order_status_history(pedido_id,estado_anterior,estado_nuevo,nota,cambiado_por) values(p_pedido_id,v_previous,p_estado,coalesce(p_nota,''),auth.uid());
   if p_estado='Pago verificado' then
-    insert into public.transacciones(id,fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable,petshop_pedido_id)
-    values(gen_random_uuid(),current_date,null,null,null,1,v_order.total,v_order.metodo_pago,'Pagado','venta',jsonb_build_object('id',p_pedido_id,'codigo',v_order.codigo,'date',current_date,'description','Pedido Pet Shop '||v_order.codigo,'total',v_order.total,'amount',v_order.total,'status','Pagado','method',v_order.metodo_pago,'category','Pet Shop'),'Pet Shop',v_order.nombres||' '||v_order.apellidos,p_pedido_id)
+    insert into public.transacciones(fecha,propietario_id,mascota_id,producto_id,cantidad,monto,metodo_pago,estado,tipo,detalle,categoria,responsable,petshop_pedido_id)
+    values(current_date,null,null,null,1,v_order.total,v_order.metodo_pago,'Pagado','venta',jsonb_build_object('id',p_pedido_id,'codigo',v_order.codigo,'date',current_date,'description','Pedido Pet Shop '||v_order.codigo,'total',v_order.total,'amount',v_order.total,'status','Pagado','method',v_order.metodo_pago,'category','Pet Shop'),'Pet Shop',v_order.nombres||' '||v_order.apellidos,p_pedido_id)
     on conflict (petshop_pedido_id) where petshop_pedido_id is not null do nothing;
   end if;
 end $$;
