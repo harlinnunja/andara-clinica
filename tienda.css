@@ -1,0 +1,42 @@
+#tienda{scroll-margin-top:96px}
+.shop-heading-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:25px}
+.shop-head{margin:0;max-width:none;text-align:left}
+.shop-head h2{font-size:clamp(34px,4vw,48px)}
+.cart-toggle{display:inline-flex;align-items:center;gap:10px;border:1px solid #CBB79A;border-radius:28px;padding:11px 16px;background:#0D1B2A;color:#F6F2EC;font-weight:800;font-size:14px;box-shadow:0 8px 20px #0D1B2A18}
+.cart-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cart-count{min-width:24px;height:24px;padding:0 6px;display:grid;place-items:center;border-radius:50%;background:#CBB79A;color:#0D1B2A;font-size:12px}
+.cart-panel{margin:0 0 26px;padding:20px;border:1px solid #CBB79A;border-radius:17px;background:#FFFFFF;box-shadow:0 12px 35px #0D1B2A12}
+.cart-panel[hidden]{display:none}
+.cart-panel-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #CBB79A;padding-bottom:12px}
+.cart-panel-head h3{margin:0;color:#0D1B2A;font:800 21px Manrope,sans-serif}
+.cart-close{width:34px;height:34px;border:1px solid #CBB79A;border-radius:50%;background:#F6F2EC;color:#0D1B2A;font-size:23px;line-height:1}
+.cart-lines{display:grid}
+.cart-empty{margin:0;padding:22px 0;text-align:center;color:#0D1B2A}
+.cart-line{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;border-bottom:1px solid #CBB79A66}
+.cart-line-product{display:grid;gap:4px;color:#0D1B2A}
+.cart-line-product strong{font-size:14px}
+.cart-line-product span{font-size:12px;color:#48525e}
+.cart-line-actions{display:flex;align-items:center;gap:9px;color:#0D1B2A}
+.cart-line-actions button:not(.cart-remove){width:31px;height:31px;border:1px solid #CBB79A;border-radius:50%;background:#F6F2EC;color:#0D1B2A;font-size:19px;line-height:1}
+.cart-remove{border:0;background:transparent;color:#0D1B2A;text-decoration:underline;font-size:12px}
+.cart-summary{max-width:330px;margin:14px 0 0 auto;display:grid;gap:7px;color:#0D1B2A}
+.cart-summary>div{display:flex;justify-content:space-between;gap:20px}
+.cart-total{padding-top:8px;border-top:1px solid #CBB79A;font-size:17px}
+.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(15px,2vw,23px)}
+.product-card{min-width:0;overflow:hidden;border:1px solid #CBB79A;border-radius:17px;background:#FFFFFF;box-shadow:0 10px 26px #0D1B2A10;display:flex;flex-direction:column}
+.product-photo{aspect-ratio:1/1;overflow:hidden;background:#FFFFFF}
+.product-photo img{display:block;width:100%;height:100%;object-fit:contain}
+.product-info{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:17px 18px 18px}
+.product-info h3{margin:0;color:#0D1B2A;font:800 clamp(16px,1.7vw,19px)/1.3 Manrope,sans-serif}
+.product-price{margin:10px 0 16px;color:#0D1B2A;font-size:18px;font-weight:800}
+.add-cart{width:100%;margin-top:auto;border:1px solid #0D1B2A;border-radius:25px;padding:12px 14px;background:#0D1B2A;color:#F6F2EC;font-size:13px;font-weight:800;transition:background-color .2s ease,color .2s ease}
+.add-cart:hover{background:#CBB79A;color:#0D1B2A}
+.add-cart:focus-visible,.cart-toggle:focus-visible,.cart-close:focus-visible,.cart-line-actions button:focus-visible{outline:3px solid #CBB79A;outline-offset:3px}
+.pharmacy-section{margin-top:74px;padding-top:45px;border-top:1px solid #CBB79A}
+.pharmacy-heading{text-align:center;margin-bottom:21px}
+.pharmacy-heading h2{margin:8px 0 0;color:#0D1B2A;font:800 clamp(26px,3.5vw,38px)/1.15 Manrope,sans-serif;letter-spacing:-.035em}
+.pharmacy-reserved{min-height:118px;border:1px dashed #CBB79A;border-radius:18px;background:#FFFFFF80}
+@media(max-width:900px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product-info h3{font-size:19px}}
+@media(max-width:760px){#tienda{scroll-margin-top:78px}.shop-heading-row{align-items:center;gap:12px}.cart-toggle{padding:10px 13px;font-size:12px}.cart-panel{padding:15px}.product-grid{gap:14px}.product-info{padding:14px}.product-info h3{font-size:16px}.product-price{font-size:17px}.add-cart{padding:11px 8px;font-size:12px}.pharmacy-section{margin-top:53px;padding-top:34px}}
+@media(max-width:440px){.shop-heading-row{align-items:flex-start;flex-direction:column}.shop-head{text-align:left}.cart-toggle{align-self:flex-end;margin-top:-9px}.product-grid{grid-template-columns:1fr}.product-card{max-width:390px;width:100%;margin-inline:auto}.product-photo{aspect-ratio:1/1}.cart-line{align-items:flex-start;flex-direction:column}.cart-line-actions{width:100%}.cart-summary{width:100%}}
+@media(prefers-reduced-motion:reduce){.add-cart{transition:none}}
